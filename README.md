@@ -19,6 +19,7 @@ node_modules/
 | Command | What it does |
 | --- | --- |
 | `check [PATH]` (alias `sync`) | Applies the rules: ignores every matching file and folder. Supports `--dry-run`, `--quiet`, `--summary` and `--unignore-unmatched`. |
+| `watch [PATH]` | Linux only. Applies the rules, then keeps running and ignores new files and folders the moment they appear. Prints each one it ignores. |
 | `tree [PATH]` (alias `ls`) | Shows a tree with tracking state and live sync status for each entry. Supports `-L <depth>`, `--dirs-only`, `--no-hidden` and `--no-sync`. |
 | `status [PATH...]` (alias `st`) | Shows each path's tracking state, sync status, the rule that matches it, and its Dropbox folder. |
 | `ignore PATH...` | Ignores paths right away. Asks first when a path is already in Dropbox, because ignoring deletes the online copy; `--yes` skips the question. Use `-r` to include everything inside, and `--dry-run` to preview. |
@@ -131,22 +132,34 @@ The mouse works too: click to select, double-click to open, scroll to move.
 - **Dropbox folders** are found in `~/.dropbox/info.json`. Rules from parent folders, up
   to the Dropbox root, apply when you run a command on a subfolder.
 
-## Running it periodically
+## Running it in the background
 
-`check` is quick and safe to repeat. A systemd user timer works well:
+On Linux, `di watch` applies the rules as soon as something changes, so a new `target/`
+is ignored before Dropbox gets far into it. A systemd user service keeps it running:
 
 ```ini
 # ~/.config/systemd/user/dropboxignore.service
-[Service]
-Type=oneshot
-ExecStart=%h/.cargo/bin/di check --quiet --color never %h/Dropbox
+[Unit]
+Description=Apply .dropboxignore rules as files appear
 
-# ~/.config/systemd/user/dropboxignore.timer
-[Timer]
-OnCalendar=minutely
+[Service]
+ExecStart=%h/.cargo/bin/di watch --color never %h/Dropbox
+Restart=on-failure
+RestartSec=30
+
 [Install]
-WantedBy=timers.target
+WantedBy=default.target
 ```
+
+It uses inotify and only watches folders Dropbox syncs. Nothing inside an ignored
+folder is watched, so builds don't wake it. When idle it uses no CPU. It picks up edits
+to `.dropboxignore` files one second after the last write, and, like `check`, never
+un-ignores anything. Each synced folder takes one inotify watch out of
+`fs.inotify.max_user_watches`, which Dropbox and your editor also use. When watching a
+subfolder, rules in the folders above it are only read at startup.
+
+Elsewhere, run `check` from a timer. It rescans everything each time, but is safe to
+repeat.
 
 `check --summary` prints a single `+NEW (UNMATCHED) SIZE` line for status bars.
 

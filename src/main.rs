@@ -5,6 +5,8 @@ mod plan;
 mod rules;
 mod tui;
 mod ui;
+#[cfg(target_os = "linux")]
+mod watch;
 
 use std::process::ExitCode;
 
@@ -13,6 +15,8 @@ use clap::{
     builder::styling::{AnsiColor, Effects, Styles},
 };
 
+#[cfg(target_os = "linux")]
+use commands::watch::WatchArgs;
 use commands::{
     check::CheckArgs,
     exclude::{ExcludeArgs, IncludeArgs},
@@ -37,6 +41,7 @@ const EXAMPLES: &str = "\
 Examples:
   di check ~/Dropbox            Apply every .dropboxignore rule
   di check ~/Dropbox --dry-run  Preview what would change
+  di watch ~/Dropbox            Apply rules as files appear, until stopped
   di tree -L 2                  Show what Dropbox syncs in this folder
   di status target              Explain why a path is (not) synced
   di ignore node_modules        Stop syncing a folder right now
@@ -70,6 +75,10 @@ enum Command {
     /// Apply .dropboxignore rules: ignore every matching file and folder
     #[command(visible_alias = "sync")]
     Check(CheckArgs),
+
+    /// Keep running and apply .dropboxignore rules the moment files appear
+    #[cfg(target_os = "linux")]
+    Watch(WatchArgs),
 
     /// Show a folder as a tree with tracking and sync status for every entry
     #[command(visible_alias = "ls")]
@@ -111,6 +120,8 @@ fn main() -> ExitCode {
 
     let result = match cli.command {
         Command::Check(args) => commands::check::run(args),
+        #[cfg(target_os = "linux")]
+        Command::Watch(args) => commands::watch::run(args),
         Command::Tree(args) => commands::tree::run(args),
         Command::Status(args) => commands::status::run(args),
         Command::Ignore(args) => commands::mark::run(args, true),

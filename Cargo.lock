@@ -328,6 +328,7 @@ dependencies = [
  "ignore",
  "owo-colors",
  "ratatui",
+ "rustix",
  "serde_json",
  "unicode-width",
  "xattr",
@@ -1109,19 +1110,3 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
-
-[[patch.unused]]
-name = "sword-modules"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "topos-bible"
-version = "0.6.0"
-
-[[patch.unused]]
-name = "topos-bible-formats"
-version = "0.6.0"
-
-[[patch.unused]]
-name = "topos-bible-index"
-version = "0.6.0"
